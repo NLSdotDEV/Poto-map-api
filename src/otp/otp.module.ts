@@ -13,5 +13,6 @@ import { SmsModule } from 'src/sms/sms.module';
   imports: [TypeOrmModule.forFeature([Otp]), UserModule, SmsModule],
   providers: [OtpService, OtpGeneratorService, OtpRepository],
   controllers: [OtpController],
+  exports: [OtpService],
 })
 export class OtpModule {}

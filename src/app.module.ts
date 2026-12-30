@@ -17,10 +17,11 @@ import { APP_GUARD } from '@nestjs/core';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
     TypeOrmModule.forRoot({
       type: 'mysql',
-      synchronize: process.env.NODE_ENV !== 'production',
+      synchronize: process.env.DATABASE_SYNCHRONIZE === 'true',
       autoLoadEntities: true,
       database: process.env.DATABASE,
       username: process.env.DATABASE_USERNAME,
+      password: process.env.DATABASE_PASSWORD,
       host: process.env.DATABASE_HOST,
       port: parseInt(process.env.DATABASE_PORT ?? '', 10) || 3306,
     }),
