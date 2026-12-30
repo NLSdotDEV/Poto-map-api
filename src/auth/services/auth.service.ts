@@ -10,7 +10,10 @@ import { OtpRequested } from '../interfaces/otp_requested.interface';
 import { OtpService } from 'src/otp/services/otp.service';
 import { JwtConstants } from '../contants';
 import { AuthResponse } from '../interfaces/auth_response.interface';
-import * as bcrypt from 'bcrypt';
+import { createHash, randomUUID, timingSafeEqual } from 'crypto';
+
+const hashRefreshToken = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
 
 /**
  * @class AuthService
@@ -92,9 +95,12 @@ export class AuthService {
         throw new UnauthorizedException('Session revoked');
       }
 
-      // Security comparison against hashed value
-      const isMatch = await bcrypt.compare(refreshToken, user.refresh_token);
-      if (!isMatch) {
+      const expected = Buffer.from(user.refresh_token);
+      const received = Buffer.from(hashRefreshToken(refreshToken));
+      if (
+        expected.length !== received.length ||
+        !timingSafeEqual(expected, received)
+      ) {
         throw new UnauthorizedException('Invalid session');
       }
 
@@ -132,13 +138,14 @@ export class AuthService {
       }),
       this.jwtService.signAsync(payload, {
         secret: JwtConstants.refreshSecret,
+        jwtid: randomUUID(),
         expiresIn: JwtConstants.refreshTokenExpiresIn,
       }),
     ]);
 
     // Persist hashed refresh token for revocation support
     await this.userService.updateUser(user.id, {
-      refresh_token: refreshToken,
+      refresh_token: hashRefreshToken(refreshToken),
     });
 
     return {
